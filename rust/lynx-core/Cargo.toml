@@ -1,0 +1,11 @@
+[package]
+name = "lynx-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+url.workspace = true
+

@@ -1,0 +1,15 @@
+[package]
+name = "lynx-rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap.workspace = true
+lynx-browser = { path = "../lynx-browser" }
+lynx-core = { path = "../lynx-core" }
+lynx-js = { path = "../lynx-js" }
+lynx-terminal = { path = "../lynx-terminal" }
+thiserror.workspace = true
+
