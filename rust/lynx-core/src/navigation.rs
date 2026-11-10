@@ -26,6 +26,10 @@ impl<T> History<T> {
         self.current = self.entries.len() - 1;
     }
 
+    pub fn replace_current(&mut self, entry: T) {
+        self.entries[self.current] = entry;
+    }
+
     pub fn back(&mut self) -> Option<&T> {
         if self.current == 0 {
             return None;
@@ -58,5 +62,15 @@ mod tests {
 
         assert_eq!(history.current(), &"replacement");
         assert_eq!(history.forward(), None);
+    }
+
+    #[test]
+    fn replacing_current_entry_preserves_history_position() {
+        let mut history = History::new("one");
+        history.push("two");
+        history.replace_current("two-reloaded");
+
+        assert_eq!(history.current(), &"two-reloaded");
+        assert_eq!(history.back(), Some(&"one"));
     }
 }
