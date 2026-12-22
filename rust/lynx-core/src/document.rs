@@ -1,3 +1,11 @@
+// Copyright 1997-2013, 2014 Thomas E. Dickey
+// Copyright (C) 1995 University of Kansas.
+//
+// This file is part of Lynx, a text-based WWW browser.
+// Lynx is free software, distributed under the GNU General Public License,
+// version 2. See the repository's COPYING and COPYHEADER files.
+// SPDX-License-Identifier: GPL-2.0-only
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document {
     pub title: String,
@@ -61,19 +69,31 @@ pub struct Form {
 
 impl Form {
     pub fn fields(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.controls.iter().filter_map(|control| {
-            control
-                .successful()
-                .then_some((control.name.as_str(), control.value.as_str()))
-        })
+        self.fields_with_submit(None)
     }
-}
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FormControl {
-    pub name: String,
-    pub value: String,
-    pub kind: FormControlKind,
+    pub fn fields_with_submit(
+        &self,
+        submit_control: Option<usize>,
+    ) -> impl Iterator<Item = (&str, &str)> {
+        self.controls
+            .iter()
+            .enumerate()
+            .filter_map(move |(index, control)| {
+                (control.successful()
+                    || (submit_control == Some(index)
+                        && matches!(control.kind, FormControlKind::Submit)
+                        && !control.name.is_empty()))
+                .then_some((control.name.as_str(), control.value.as_str()))
+            })
+    }
+
+    pub fn visible_controls(&self) -> impl Iterator<Item = (usize, &FormControl)> {
+        self.controls
+            .iter()
+            .enumerate()
+            .filter(|(_, control)| !matches!(control.kind, FormControlKind::Hidden))
+    }
 }
 
 impl FormControl {
@@ -87,19 +107,30 @@ impl FormControl {
     }
 
     pub fn is_editable(&self) -> bool {
+        matches!(self.kind, FormControlKind::Text | FormControlKind::TextArea)
+    }
+
+    pub fn is_activatable(&self) -> bool {
         matches!(
             self.kind,
-            FormControlKind::Text | FormControlKind::TextArea | FormControlKind::Select
+            FormControlKind::Checkbox { .. } | FormControlKind::Select { .. }
         )
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FormControl {
+    pub name: String,
+    pub value: String,
+    pub kind: FormControlKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FormControlKind {
     Text,
     Hidden,
     TextArea,
-    Select,
+    Select { options: Vec<String> },
     Checkbox { checked: bool },
     Submit,
 }
@@ -107,7 +138,7 @@ pub enum FormControlKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Script {
     Inline(String),
-    External(String),
+    External { source: String, deferred: bool },
 }
 
 #[cfg(test)]
@@ -142,6 +173,24 @@ mod tests {
         };
 
         assert_eq!(form.fields().collect::<Vec<_>>(), [("query", "lynx")]);
+    }
+
+    #[test]
+    fn selected_submit_is_included_in_form_fields() {
+        let form = Form {
+            action: String::new(),
+            method: "GET".to_owned(),
+            controls: vec![FormControl {
+                name: "action".to_owned(),
+                value: "save".to_owned(),
+                kind: FormControlKind::Submit,
+            }],
+        };
+
+        assert_eq!(
+            form.fields_with_submit(Some(0)).collect::<Vec<_>>(),
+            [("action", "save")]
+        );
     }
 
     #[test]

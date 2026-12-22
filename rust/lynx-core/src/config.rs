@@ -1,3 +1,11 @@
+// Copyright 1997-2013, 2014 Thomas E. Dickey
+// Copyright (C) 1995 University of Kansas.
+//
+// This file is part of Lynx, a text-based WWW browser.
+// Lynx is free software, distributed under the GNU General Public License,
+// version 2. See the repository's COPYING and COPYHEADER files.
+// SPDX-License-Identifier: GPL-2.0-only
+
 use std::fs;
 use std::path::Path;
 
@@ -6,6 +14,7 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeConfig {
     pub javascript_enabled: bool,
+    pub javascript_network_enabled: bool,
     pub javascript_memory_limit_bytes: usize,
     pub javascript_timeout_ms: u64,
 }
@@ -14,6 +23,7 @@ impl Default for RuntimeConfig {
     fn default() -> Self {
         Self {
             javascript_enabled: false,
+            javascript_network_enabled: false,
             javascript_memory_limit_bytes: 16 * 1024 * 1024,
             javascript_timeout_ms: 250,
         }
@@ -31,12 +41,19 @@ impl RuntimeConfig {
             let Some((name, value)) = line.split_once(':') else {
                 continue;
             };
-            if name.eq_ignore_ascii_case("JAVASCRIPT") {
-                self.javascript_enabled =
+            if name.eq_ignore_ascii_case("JAVASCRIPT")
+                || name.eq_ignore_ascii_case("JAVASCRIPT_NETWORK")
+            {
+                let enabled =
                     parse_lynx_boolean(value).ok_or_else(|| ConfigError::InvalidBoolean {
                         name: name.to_owned(),
                         value: value.to_owned(),
                     })?;
+                if name.eq_ignore_ascii_case("JAVASCRIPT") {
+                    self.javascript_enabled = enabled;
+                } else {
+                    self.javascript_network_enabled = enabled;
+                }
             }
         }
 
@@ -57,12 +74,19 @@ impl RuntimeConfig {
             let Some((name, value)) = line.split_once('=') else {
                 continue;
             };
-            if name.trim().eq_ignore_ascii_case("javascript") {
-                self.javascript_enabled =
+            if name.trim().eq_ignore_ascii_case("javascript")
+                || name.trim().eq_ignore_ascii_case("javascript_network")
+            {
+                let enabled =
                     parse_lynx_boolean(value).ok_or_else(|| ConfigError::InvalidBoolean {
                         name: name.trim().to_owned(),
                         value: value.to_owned(),
                     })?;
+                if name.trim().eq_ignore_ascii_case("javascript") {
+                    self.javascript_enabled = enabled;
+                } else {
+                    self.javascript_network_enabled = enabled;
+                }
             }
         }
 
@@ -78,6 +102,21 @@ impl RuntimeConfig {
             self.javascript_enabled =
                 parse_lynx_boolean(value).ok_or_else(|| ConfigError::InvalidBoolean {
                     name: "LYNX_RUST_JAVASCRIPT".to_owned(),
+                    value: value.to_owned(),
+                })?;
+        }
+
+        Ok(())
+    }
+
+    pub fn apply_javascript_network_environment(
+        &mut self,
+        value: Option<&str>,
+    ) -> Result<(), ConfigError> {
+        if let Some(value) = value {
+            self.javascript_network_enabled =
+                parse_lynx_boolean(value).ok_or_else(|| ConfigError::InvalidBoolean {
+                    name: "LYNX_RUST_JAVASCRIPT_NETWORK".to_owned(),
                     value: value.to_owned(),
                 })?;
         }
@@ -108,7 +147,9 @@ mod tests {
 
     #[test]
     fn javascript_is_opt_in() {
-        assert!(!RuntimeConfig::default().javascript_enabled);
+        let config = RuntimeConfig::default();
+        assert!(!config.javascript_enabled);
+        assert!(!config.javascript_network_enabled);
     }
 
     #[test]
@@ -127,5 +168,17 @@ mod tests {
         config.apply_javascript_environment(Some("yes")).unwrap();
 
         assert!(config.javascript_enabled);
+    }
+
+    #[test]
+    fn network_script_configuration_uses_the_same_precedence() {
+        let mut config = RuntimeConfig::default();
+        config.apply_lynx_cfg("JAVASCRIPT_NETWORK:TRUE").unwrap();
+        config.apply_user_config("javascript_network=off").unwrap();
+        config
+            .apply_javascript_network_environment(Some("yes"))
+            .unwrap();
+
+        assert!(config.javascript_network_enabled);
     }
 }

@@ -1,0 +1,8 @@
+Unterminated TEXTAREA
+This is not empty.
+This seems to have a button. <button>Button 1</button>
+Unterminated SELECT
+first option second option third option first option second option third option
+OPTION not within SELECT
+third option
+TEXTAREA ending without starting

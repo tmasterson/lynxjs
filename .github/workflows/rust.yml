@@ -1,0 +1,52 @@
+name: Rust
+
+on:
+  push:
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - rust/**
+      - test/**
+      - .github/workflows/rust.yml
+  pull_request:
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - rust/**
+      - test/**
+      - .github/workflows/rust.yml
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo build --workspace --locked
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo tree --workspace --locked --depth 1
+      - run: cargo run --locked -p lynx-rust -- --dump test/quickbrown.html
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo build --workspace --locked
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo tree --workspace --locked --depth 1
+      - run: cargo run --locked -p lynx-rust -- --dump test/quickbrown.html

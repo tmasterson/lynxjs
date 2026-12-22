@@ -11,5 +11,6 @@ lynx-browser = { path = "../lynx-browser" }
 lynx-core = { path = "../lynx-core" }
 lynx-js = { path = "../lynx-js" }
 lynx-terminal = { path = "../lynx-terminal" }
+url.workspace = true
 thiserror.workspace = true
 
