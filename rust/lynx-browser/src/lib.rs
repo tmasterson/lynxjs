@@ -72,12 +72,18 @@ impl Browser {
     }
 
     pub fn load(&self, address: &str) -> Result<Page, BrowserError> {
-        let url = match Url::parse(address) {
-            Ok(url) => url,
-            Err(_) => {
-                let path = fs::canonicalize(address)?;
-                Url::from_file_path(path)
-                    .map_err(|_| BrowserError::InvalidAddress(address.to_owned()))?
+        let url = if Path::new(address).is_absolute() {
+            let path = fs::canonicalize(address)?;
+            Url::from_file_path(path)
+                .map_err(|_| BrowserError::InvalidAddress(address.to_owned()))?
+        } else {
+            match Url::parse(address) {
+                Ok(url) => url,
+                Err(_) => {
+                    let path = fs::canonicalize(address)?;
+                    Url::from_file_path(path)
+                        .map_err(|_| BrowserError::InvalidAddress(address.to_owned()))?
+                }
             }
         };
         self.load_page(&url)

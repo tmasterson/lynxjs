@@ -564,10 +564,10 @@ impl JavaScriptRuntime {
                             *checked = updated;
                         }
                     }
-                    FormControlKind::Select { options } => {
-                        if options.contains(&updated_control.value) {
-                            control.value = updated_control.value;
-                        }
+                    FormControlKind::Select { options }
+                        if options.contains(&updated_control.value) =>
+                    {
+                        control.value = updated_control.value;
                     }
                     _ => {}
                 }

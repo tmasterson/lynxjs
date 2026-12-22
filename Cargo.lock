@@ -822,7 +822,6 @@ name = "lynx-core"
 version = "0.1.0"
 dependencies = [
  "thiserror",
- "url",
 ]
 
 [[package]]
