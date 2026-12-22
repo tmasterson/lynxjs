@@ -35,7 +35,7 @@ fn assert_golden(fixture: &str, golden: &str) {
 
     assert_eq!(
         page.document.text,
-        expected.trim_end_matches(['\r', '\n']),
+        expected.replace("\r\n", "\n").trim_end_matches('\n'),
         "rendered output for {fixture} differs from {golden}"
     );
 }
